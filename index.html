@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14110f">
+<title>Flesh and Blood Counter</title>
+<style>
+  :root { --bg:#14110f; --p1:#7a1f1f; --p2:#1f3a7a; --fg:#f4ece0; --dim:#ffffff22; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100%; }
+  .player { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+  #p1 { background:var(--p1); }
+  #p2 { background:var(--p2); }
+  .player.flip { transform:rotate(180deg); }
+  .name { font-size:1rem; opacity:.7; letter-spacing:.1em; text-transform:uppercase; }
+  .life { font-size:min(26vh,34vw); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .life.zero { opacity:.45; }
+  .row { display:flex; gap:.6rem; margin-top:.4rem; }
+  button { font:inherit; color:inherit; background:var(--dim); border:1px solid #ffffff33;
+    border-radius:.7rem; padding:.7rem 1.1rem; font-size:1.3rem; font-weight:700; cursor:pointer; min-width:3.6rem; }
+  button:active { background:#ffffff44; }
+  #bar { display:flex; align-items:center; justify-content:center; gap:.6rem; padding:.5rem;
+    background:#000; flex-wrap:wrap; }
+  #bar button { font-size:1rem; padding:.5rem .8rem; }
+  #turn { font-weight:700; min-width:5rem; text-align:center; }
+  select { font:inherit; font-size:1rem; padding:.5rem; border-radius:.7rem; background:#222; color:var(--fg); border:1px solid #ffffff33; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="player flip" id="p1">
+    <div class="name">Player 1</div>
+    <div class="life" data-life></div>
+    <div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
+  </section>
+  <div id="bar">
+    <button id="undo">Undo</button>
+    <button id="prev">‹</button><span id="turn"></span><button id="next">›</button>
+    <select id="start">
+      <option value="20">Blitz · 20</option>
+      <option value="30">Young · 30</option>
+      <option value="40">CC · 40</option>
+    </select>
+    <button id="reset">Reset</button>
+  </div>
+  <section class="player" id="p2">
+    <div class="name">Player 2</div>
+    <div class="life" data-life></div>
+    <div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
+  </section>
+</div>
+<script>
+(() => {
+  const KEY = 'fab-counter';
+  const def = { start: 40, life: [40, 40], turn: 1, history: [] };
+  let s = Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const players = [document.getElementById('p1'), document.getElementById('p2')];
+  const save = () => localStorage.setItem(KEY, JSON.stringify(s));
+
+  function render() {
+    players.forEach((el, i) => {
+      const l = el.querySelector('[data-life]');
+      l.textContent = s.life[i];
+      l.classList.toggle('zero', s.life[i] <= 0);
+    });
+    document.getElementById('turn').textContent = 'Turn ' + s.turn;
+    document.getElementById('start').value = s.start;
+    save();
+  }
+  function snap() { s.history.push({ life: s.life.slice(), turn: s.turn }); if (s.history.length > 100) s.history.shift(); }
+
+  players.forEach((el, i) => el.querySelectorAll('[data-d]').forEach(b =>
+    b.onclick = () => { snap(); s.life[i] = Math.max(0, s.life[i] + +b.dataset.d); render(); }));
+
+  document.getElementById('next').onclick = () => { snap(); s.turn++; render(); };
+  document.getElementById('prev').onclick = () => { if (s.turn > 1) { snap(); s.turn--; render(); } };
+  document.getElementById('undo').onclick = () => {
+    const h = s.history.pop(); if (h) { s.life = h.life; s.turn = h.turn; } render();
+  };
+  document.getElementById('start').onchange = e => { s.start = +e.target.value; reset(); };
+  function reset() { s.life = [s.start, s.start]; s.turn = 1; s.history = []; render(); }
+  document.getElementById('reset').onclick = () => { if (confirm('Reset the game?')) reset(); };
+
+  render();
+})();
+</script>
+</body>
+</html>
