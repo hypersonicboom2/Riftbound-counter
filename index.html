@@ -2,15 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FaB Counter">
 <meta name="theme-color" content="#14110f">
 <title>Flesh and Blood Counter</title>
 <style>
   :root { --bg:#14110f; --p1:#7a1f1f; --p2:#1f3a7a; --fg:#f4ece0; --dim:#ffffff22; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
-    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
-  #app { display:flex; flex-direction:column; height:100%; }
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; overscroll-behavior:none; touch-action:manipulation; }
+  #app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+  #p1 { padding-bottom:env(safe-area-inset-top); } #p2 { padding-bottom:env(safe-area-inset-bottom); }
+  #p1 { padding-top:0; }
   .player { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
   #p1 { background:var(--p1); }
   #p2 { background:var(--p2); }
@@ -83,6 +92,11 @@
   document.getElementById('start').onchange = e => { s.start = +e.target.value; reset(); };
   function reset() { s.life = [s.start, s.start]; s.turn = 1; s.history = []; render(); }
   document.getElementById('reset').onclick = () => { if (confirm('Reset the game?')) reset(); };
+
+  // keep screen awake during a game (where supported)
+  let wl; const wake = async () => { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} };
+  wake(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake());
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
   render();
 })();
