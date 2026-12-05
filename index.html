@@ -32,7 +32,8 @@
     border-radius:.7rem; padding:.7rem 1.1rem; font-size:1.3rem; font-weight:700; cursor:pointer; min-width:3.6rem; }
   button:active { background:#ffffff44; }
   #bar { display:flex; align-items:center; justify-content:center; gap:.6rem; padding:.5rem;
-    background:#000; flex-wrap:wrap; }
+    background:#000; flex-direction:column; }
+  .rw { display:flex; align-items:center; justify-content:center; gap:.6rem; }
   #bar button { font-size:1rem; padding:.5rem .8rem; }
   .grp { display:flex; align-items:center; gap:.4rem; }
   #turn { font-weight:700; min-width:5rem; text-align:center; }
@@ -55,15 +56,15 @@
     <div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
   </section>
   <div id="bar">
-    <button id="undo">Undo</button>
-    <button id="first">🎲 First</button>
-    <span class="grp"><button id="prev">‹</button><span id="turn"></span><button id="next">›</button></span>
-    <select id="start">
-      <option value="20">Blitz · 20</option>
-      <option value="30">Young · 30</option>
-      <option value="40">CC · 40</option>
-    </select>
-    <button id="reset">Reset</button>
+    <div class="rw"><button id="undo">Undo</button><button id="first">🎲 First</button><button id="reset">Reset</button></div>
+    <div class="rw">
+      <span class="grp"><button id="prev">‹</button><span id="turn"></span><button id="next">›</button></span>
+      <select id="start">
+        <option value="20">Blitz · 20</option>
+        <option value="30">Young · 30</option>
+        <option value="40">CC · 40</option>
+      </select>
+    </div>
   </div>
   <section class="player" id="p2">
     <div class="badge">1st</div><div class="banner">Player 2<br>goes first</div>
