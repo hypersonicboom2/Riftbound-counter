@@ -32,30 +32,42 @@
     border-radius:.7rem; padding:.7rem 1.1rem; font-size:1.3rem; font-weight:700; cursor:pointer; min-width:3.6rem; }
   button:active { background:#ffffff44; }
   #bar { display:flex; align-items:center; justify-content:center; gap:.6rem; padding:.5rem;
-    background:#000; flex-wrap:wrap; }
+    background:#000; flex-direction:column; }
+  .rw { display:flex; align-items:center; justify-content:center; gap:.6rem; }
   #bar button { font-size:1rem; padding:.5rem .8rem; }
+  .grp { display:flex; align-items:center; gap:.4rem; }
   #turn { font-weight:700; min-width:5rem; text-align:center; }
+  .badge { position:absolute; top:.6rem; left:.8rem; font-size:.85rem; font-weight:700; letter-spacing:.08em;
+    background:#f4ece0; color:#14110f; padding:.2rem .6rem; border-radius:1rem; display:none; }
+  .player.first .badge { display:block; }
+  .player.pick { filter:brightness(1.6); }
+  .banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
+    background:#000a; font-size:2rem; font-weight:800; }
+  .player.win .banner { display:flex; }
   select { font:inherit; font-size:1rem; padding:.5rem; border-radius:.7rem; background:#222; color:var(--fg); border:1px solid #ffffff33; }
 </style>
 </head>
 <body>
 <div id="app">
   <section class="player flip" id="p1">
+    <div class="badge">1st</div><div class="banner">Player 1<br>goes first</div>
     <div class="name">Player 1</div>
     <div class="life" data-life></div>
     <div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
   </section>
   <div id="bar">
-    <button id="undo">Undo</button>
-    <button id="prev">‹</button><span id="turn"></span><button id="next">›</button>
-    <select id="start">
-      <option value="20">Blitz · 20</option>
-      <option value="30">Young · 30</option>
-      <option value="40">CC · 40</option>
-    </select>
-    <button id="reset">Reset</button>
+    <div class="rw"><button id="undo">Undo</button><button id="first">🎲 First</button><button id="reset">Reset</button></div>
+    <div class="rw">
+      <span class="grp"><button id="prev">‹</button><span id="turn"></span><button id="next">›</button></span>
+      <select id="start">
+        <option value="20">Blitz · 20</option>
+        <option value="30">Young · 30</option>
+        <option value="40">CC · 40</option>
+      </select>
+    </div>
   </div>
   <section class="player" id="p2">
+    <div class="badge">1st</div><div class="banner">Player 2<br>goes first</div>
     <div class="name">Player 2</div>
     <div class="life" data-life></div>
     <div class="row"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
@@ -64,7 +76,7 @@
 <script>
 (() => {
   const KEY = 'fab-counter';
-  const def = { start: 40, life: [40, 40], turn: 1, history: [] };
+  const def = { start: 40, life: [40, 40], turn: 1, history: [], first: null };
   let s = Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const players = [document.getElementById('p1'), document.getElementById('p2')];
   const save = () => localStorage.setItem(KEY, JSON.stringify(s));
@@ -75,6 +87,7 @@
       l.textContent = s.life[i];
       l.classList.toggle('zero', s.life[i] <= 0);
     });
+    players.forEach((el, i) => el.classList.toggle('first', s.first === i));
     document.getElementById('turn').textContent = 'Turn ' + s.turn;
     document.getElementById('start').value = s.start;
     save();
@@ -90,13 +103,32 @@
     const h = s.history.pop(); if (h) { s.life = h.life; s.turn = h.turn; } render();
   };
   document.getElementById('start').onchange = e => { s.start = +e.target.value; reset(); };
-  function reset() { s.life = [s.start, s.start]; s.turn = 1; s.history = []; render(); }
+  function reset() { s.life = [s.start, s.start]; s.turn = 1; s.history = []; s.first = null; render(); }
   document.getElementById('reset').onclick = () => { if (confirm('Reset the game?')) reset(); };
 
   // keep screen awake during a game (where supported)
   let wl; const wake = async () => { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} };
   wake(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake());
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+  // first-player randomiser: flash between sides, then land on a random one
+  let busy = false;
+  document.getElementById('first').onclick = () => {
+    if (busy) return; busy = true;
+    const win = Math.random() < 0.5 ? 0 : 1;
+    let n = 0, cur = 0;
+    const steps = 12 + win; // even/odd count so the flash ends on the winner
+    const tick = () => {
+      players.forEach((el, i) => el.classList.toggle('pick', i === cur));
+      if (n++ < steps) { cur ^= 1; setTimeout(tick, 70 + n * 12); return; }
+      players.forEach(el => el.classList.remove('pick'));
+      s.first = win; render();
+      players[win].classList.add('win');
+      if (navigator.vibrate) navigator.vibrate(60);
+      setTimeout(() => { players[win].classList.remove('win'); busy = false; }, 2200);
+    };
+    tick();
+  };
 
   render();
 })();
